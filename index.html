@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="lo">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#120822" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ເປັນໜອງໄນເຊົາລະບໍ່??" />
+  <title>ເປັນໜອງໄນເຊົາລະບໍ່??</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+Lao:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Real mobile camera feed -->
+    <video id="cameraFeed" autoplay playsinline muted></video>
+    <!-- AR overlay canvas -->
+    <canvas id="arCanvas"></canvas>
+    <!-- Effects -->
+    <div id="muzzleFlash"></div>
+    <div id="hitVignette"></div>
+
+    <!-- Death 50% dark screen + 30s countdown -->
+    <div id="deathOverlay">
+      <div class="death-countdown" id="deathCountdown">30</div>
+      <div class="death-label">ຖືກກຳຈັດ — ຄູດາວເກີດໃໝ່</div>
+    </div>
+
+    <!-- Rotate to landscape prompt for mobile portrait -->
+    <div id="rotateOverlay" class="show-hint">
+      <svg viewBox="0 0 24 24" stroke-width="1.6">
+        <rect x="6" y="2" width="12" height="20" rx="2.5"></rect>
+        <line x1="12" y1="18" x2="12.01" y2="18" stroke-linecap="round"></line>
+      </svg>
+      <div style="font-size: 18px; font-weight: 700;">ກະລຸນາໝຸນມືຖືເປັນແນວນອນ</div>
+      <div style="font-size: 13px; color: rgba(233,213,255,0.78); max-width: 280px;">
+        ເກມນີ້ອອກແບບໃຫ້ເໝາະກັບມືຖືແນວນອນ ແລະ ໂໝດເຕັມຈໍ ສຳລັບທັງ iOS ແລະ Android
+      </div>
+      <button class="glass-btn" id="dismissRotateBtn" style="padding: 9px 18px; font-size: 13px;">ເຂົ້າໃຈແລ້ວ / ຫຼິ້ນຕໍ່</button>
+    </div>
+
+    <!-- ================= 1. LOBBY SCREEN ================= -->
+    <section id="lobbyScreen" class="screen active">
+      <!-- Floating street purple smoke behind menu modules -->
+      <div class="smoke-layer" aria-hidden="true">
+        <div class="smoke-puff s1"></div>
+        <div class="smoke-puff s2"></div>
+        <div class="smoke-puff s3"></div>
+        <div class="smoke-puff s4"></div>
+      </div>
+
+      <div class="lobby-topbar">
+        <div class="brand-title">
+          <div class="brand-badge">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2">
+              <circle cx="12" cy="12" r="8"/><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/>
+            </svg>
+          </div>
+          <div>
+            <h1>ເປັນໜອງໄນເຊົາລະບໍ່??</h1>
+            <p>ຍິງກ້ອງມືຖື ສະຖານທີ່ຈິງ • ສູງສຸດ 30 ຄົນ (15 ຕໍ່ 15)</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button class="glass-btn" id="camToggleLobbyBtn" style="height: 36px; padding: 0 11px; font-size: 12px;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            <span id="camToggleLobbyText">ກ້ອງຈິງ</span>
+          </button>
+          <button class="glass-btn icon-btn" id="soundLobbyBtn" title="ເປີດ/ປິດສຽງ">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          </button>
+          <button class="glass-btn" id="fullscreenLobbyBtn" style="height: 36px; padding: 0 11px; font-size: 12px;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+            ເຕັມຈໍ
+          </button>
+        </div>
+      </div>
+
+      <div class="lobby-grid">
+        <!-- Left: Setup Form -->
+        <div class="glass-panel lobby-card form-card">
+          <div>
+            <label class="field-label" for="playerNameInput">ຊື່ຜູ້ຫຼິ້ນ</label>
+            <input id="playerNameInput" class="glass-input" type="text" maxlength="16" placeholder="ໃສ່ຊື່ຂອງທ່ານ..." value="Soldier_01" />
+          </div>
+
+          <div>
+            <label class="field-label">ເລືອກທີມ (ສູງສຸດທີມລະ 15 ຄົນ)</label>
+            <div class="team-selector">
+              <button type="button" class="glass-btn team-btn red-active" id="selectRedBtn">
+                <span>ທີມສີແດງ</span>
+                <div class="team-gun-icons" id="redBtnIcons"></div>
+              </button>
+              <button type="button" class="glass-btn team-btn" id="selectBlueBtn">
+                <span>ທີມສີຟ້າ</span>
+                <div class="team-gun-icons" id="blueBtnIcons"></div>
+              </button>
+            </div>
+          </div>
+
+          <div class="room-row">
+            <div>
+              <label class="field-label" for="roomCodeInput">ລະຫັດຫ້ອງ (4 ໂຕ)</label>
+              <input id="roomCodeInput" class="glass-input room-code-input" type="text" inputmode="numeric" maxlength="4" value="4821" />
+            </div>
+            <button type="button" class="glass-btn" id="createRoomBtn" style="height: 38px; padding: 0 12px; font-size: 12px;">ສ້າງຫ້ອງໃໝ່</button>
+            <button type="button" class="glass-btn" id="joinRoomBtn" style="height: 38px; padding: 0 12px; font-size: 12px;">ເຂົ້າຮ່ວມ</button>
+          </div>
+
+          <div>
+            <label class="field-label">ກຳນົດເວລາແຂ່ງຂັນ (ຫົວໜ້າຫ້ອງ)</label>
+            <div class="timer-row" id="timerRow">
+              <button type="button" class="glass-btn timer-chip" data-min="2">2 ນາທີ</button>
+              <button type="button" class="glass-btn timer-chip active" data-min="5">5 ນາທີ</button>
+              <button type="button" class="glass-btn timer-chip" data-min="10">10 ນາທີ</button>
+              <button type="button" class="glass-btn timer-chip" data-min="15">15 ນາທີ</button>
+            </div>
+          </div>
+
+          <div class="lobby-cta-row">
+            <button type="button" class="glass-btn cta-btn cta-ready" id="readyBtn">ກຽມພ້ອມ</button>
+            <button type="button" class="glass-btn cta-btn cta-start" id="startGameBtn">ເລີ່ມເກມ</button>
+          </div>
+        </div>
+
+        <!-- Right: Full-height Vertical Player Roster -->
+        <div class="glass-panel lobby-card">
+          <div class="roster-header">
+            <div>
+              <div style="font-size: 13px; font-weight: 800;">ຫ້ອງ #<span id="activeRoomLabel">4821</span></div>
+              <div style="font-size: 11px; color: var(--text-muted);" id="hostStatusText">ສະຖານະ: ຫົວໜ້າຫ້ອງ</div>
+            </div>
+            <div class="glass-pill" style="padding: 4px 10px; font-size: 12px; font-weight: 700;">
+              <span id="totalPlayersCount">30</span> / 30 ຄົນ
+            </div>
+          </div>
+
+          <div class="roster-teams">
+            <div class="roster-col red">
+              <div class="roster-col-head">
+                <span>ສີແດງ</span>
+                <span id="redCountLabel">15/15</span>
+              </div>
+              <div class="roster-list" id="redRosterList"></div>
+            </div>
+            <div class="roster-col blue">
+              <div class="roster-col-head">
+                <span>ສີຟ້າ</span>
+                <span id="blueCountLabel">15/15</span>
+              </div>
+              <div class="roster-list" id="blueRosterList"></div>
+            </div>
+          </div>
+
+          <!-- Pure gun icons strip -->
+          <div class="weapon-preview-strip" id="teamWeaponPreview"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 2. IN-GAME HUD ================= -->
+    <section id="gameScreen" class="screen">
+      <div class="hud-top-left">
+        <div class="player-hud-card">
+          <div class="heart-box" id="heartBox">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="#ef4444" stroke="#fff" stroke-width="1.8">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+            </svg>
+            <div class="hp-percent" id="hpPercentText">100%</div>
+          </div>
+          <div class="player-meta">
+            <div class="player-meta-top">
+              <span class="team-dot" id="hudTeamDot" style="background: var(--red);"></span>
+              <span id="hudPlayerName">Soldier_01</span>
+            </div>
+            <div class="gun-status-line">
+              <span id="hudGunIconWrap"></span>
+            </div>
+            <div class="ammo-text"><span id="hudAmmo">30</span> / <span id="hudReserve">120</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-top-center">
+        <div class="score-chip red">
+          <span>ແດງຕາຍ:</span>
+          <span id="redDeathsCount">0</span>
+        </div>
+        <div class="match-timer" id="matchTimerDisplay">05:00</div>
+        <div class="score-chip blue">
+          <span>ຟ້າຕາຍ:</span>
+          <span id="blueDeathsCount">0</span>
+        </div>
+      </div>
+
+      <div id="killFeed"></div>
+
+      <div class="hud-top-right">
+        <div class="hud-util-row">
+          <button class="glass-btn hud-util-btn" id="camToggleGameBtn" title="ສະຫຼັບກ້ອງຈິງ/ຈຳລອງ">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          </button>
+          <button class="glass-btn hud-util-btn" id="soundGameBtn" title="ເປີດ/ປິດສຽງ">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+          </button>
+          <button class="glass-btn hud-util-btn" id="fullscreenGameBtn" title="ໂໝດເຕັມຈໍ">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+          </button>
+          <button class="glass-btn hud-util-btn" id="exitMatchBtn" title="ອອກຈາກຫ້ອງ">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          </button>
+        </div>
+
+        <div id="lootPopup" class="interactive">
+          <div class="loot-head">
+            <span>ປືນສັດຕູຕົກ</span>
+            <span id="lootFromName" style="color: #fff; font-weight: 600;">Enemy</span>
+          </div>
+          <div class="loot-gun-box">
+            <span id="lootGunIconWrap"></span>
+            <div id="lootGunStats" style="font-size: 10.5px; color: var(--text-muted); font-weight: 700;">DMG 34 • MAG 30</div>
+          </div>
+          <div class="loot-actions">
+            <button type="button" class="glass-btn loot-pickup-btn" id="pickupGunBtn">ເກັບ</button>
+            <button type="button" class="glass-btn loot-drop-btn" id="dropGunBtn">ຖິ້ມ</button>
+          </div>
+        </div>
+      </div>
+
+      <svg id="reticle" viewBox="0 0 60 60">
+        <circle cx="30" cy="30" r="16" fill="none" stroke="rgba(255,255,255,0.88)" stroke-width="1.5" />
+        <line x1="30" y1="4" x2="30" y2="19" stroke="#fff" stroke-width="2" />
+        <line x1="30" y1="41" x2="30" y2="56" stroke="#fff" stroke-width="2" />
+        <line x1="4" y1="30" x2="19" y2="30" stroke="#fff" stroke-width="2" />
+        <line x1="41" y1="30" x2="56" y2="30" stroke="#fff" stroke-width="2" />
+        <circle cx="30" cy="30" r="2.2" fill="#c084fc" stroke="#fff" stroke-width="0.6" />
+      </svg>
+
+      <svg id="hitMarker" viewBox="0 0 40 40">
+        <line x1="6" y1="6" x2="15" y2="15" stroke="#f0abfc" stroke-width="3" stroke-linecap="round" />
+        <line x1="34" y1="6" x2="25" y2="15" stroke="#f0abfc" stroke-width="3" stroke-linecap="round" />
+        <line x1="6" y1="34" x2="15" y2="25" stroke="#f0abfc" stroke-width="3" stroke-linecap="round" />
+        <line x1="34" y1="34" x2="25" y2="25" stroke="#f0abfc" stroke-width="3" stroke-linecap="round" />
+      </svg>
+
+      <div id="reloadBarWrap">
+        <div style="font-size: 10px; font-weight: 700; text-shadow: 0 1px 4px #000;">ກຳລັງລີໂຫຼດ...</div>
+        <div class="reload-track"><div class="reload-fill" id="reloadFill"></div></div>
+      </div>
+
+      <button type="button" class="fire-btn fire-btn-left" id="fireBtnLeft" aria-label="ຍິງ">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2">
+          <circle cx="12" cy="12" r="7"/><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/>
+        </svg>
+        <span>ຍິງ</span>
+      </button>
+
+      <button type="button" class="glass-btn sim-hit-btn" id="simHitBtn" title="ທົດສອບມຸມມອງຖືກຍິງ">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f0abfc" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span class="hide-sm">ທົດສອບຖືກຍິງ</span>
+      </button>
+
+      <div class="weapon-bar" id="weaponBar"></div>
+
+      <button type="button" class="glass-btn reload-btn" id="reloadBtn" aria-label="ລີໂຫຼດກະສຸນ">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2">
+          <path d="M21 2v6h-6"/><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M3 22v-6h6"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/>
+        </svg>
+        <span>ລີໂຫຼດ</span>
+      </button>
+
+      <button type="button" class="fire-btn fire-btn-right" id="fireBtnRight" aria-label="ຍິງ">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2">
+          <circle cx="12" cy="12" r="7"/><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/>
+        </svg>
+        <span>ຍິງ</span>
+      </button>
+    </section>
+
+    <!-- ================= 3. RESULT SCREEN ================= -->
+    <section id="resultScreen" class="screen">
+      <div class="smoke-layer" aria-hidden="true">
+        <div class="smoke-puff s1"></div>
+        <div class="smoke-puff s2"></div>
+      </div>
+      <div class="glass-panel result-card" style="position:relative;z-index:2;">
+        <div style="font-size: 13px; color: var(--text-muted); font-weight: 600;">ໝົດເວລາການແຂ່ງຂັນ • ຫ້ອງ #<span id="resRoomCode">4821</span></div>
+        <div class="result-winner" id="resWinnerText">ທີມສີແດງ ຊະນະ!</div>
+        <div class="result-scores">
+          <div class="result-team-box red">
+            <div style="font-size: 13px; font-weight: 700; color: #fca5a5;">ທີມສີແດງ (ຕາຍທັງໝົດ)</div>
+            <div class="result-big-num" id="resRedDeaths">0</div>
+          </div>
+          <div class="result-team-box blue">
+            <div style="font-size: 13px; font-weight: 700; color: #93c5fd;">ທີມສີຟ້າ (ຕາຍທັງໝົດ)</div>
+            <div class="result-big-num" id="resBlueDeaths">0</div>
+          </div>
+        </div>
+        <div class="result-stats-row">
+          <span>ຂ້າໄດ້: <strong style="color:#fff" id="resMyKills">0</strong></span>
+          <span>ຕາຍ: <strong style="color:#fff" id="resMyDeaths">0</strong></span>
+        </div>
+        <div style="display:flex; gap:10px; width:100%; justify-content:center;">
+          <button type="button" class="glass-btn cta-btn" id="playAgainBtn" style="padding:0 22px; background:rgba(34,197,94,0.35);">ຫຼິ້ນອີກຄັ້ງ</button>
+          <button type="button" class="glass-btn cta-btn" id="backLobbyBtn" style="padding:0 22px;">ກັບໜ້າຫຼັກ</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="toastMsg"></div>
+  </div>
+
+  <script src="./game.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
