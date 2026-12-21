@@ -1,0 +1,11 @@
+{
+  "name": "ເປັນໜອງໄນເຊົາລະບໍ່??",
+  "short_name": "ໜອງໄນ?",
+  "description": "ເກມຍິງກ້ອງມືຖື 15v15 ແບບ Counter Strike ໂທນດຳມ່ວງ Street",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#07040e",
+  "theme_color": "#120822",
+  "icons": []
+}
